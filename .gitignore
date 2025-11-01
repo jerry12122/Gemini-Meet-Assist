@@ -1,0 +1,64 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# PyInstaller
+*.manifest
+*.spec
+*.exe
+
+# 配置文件 (包含敏感資訊)
+config.yaml
+
+# 輸出目錄
+output/
+*.mp3
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.wmv
+*.flv
+*.webm
+*.m4v
+uploads/
+
+# 會議記錄輸出 (避免提交生成的內容)
+**/*-逐字稿.txt
+**/*-會議記錄.md
+
+# 舊的輸出目錄 (日期格式的資料夾)
+*-* *-* */
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 作業系統
+.DS_Store
+Thumbs.db
+desktop.ini
+
+*.db
+ip_whitelist.json

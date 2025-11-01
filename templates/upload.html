@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}上傳影片 - 會議記錄系統{% endblock %}
+
+{% block content %}
+<div class="text-center mb-6 sm:mb-8">
+    <h1 class="text-2xl sm:text-3xl md:text-4xl text-gray-800 mb-2 sm:mb-3">上傳影片</h1>
+    <p class="text-gray-600 text-sm sm:text-base">處理會議記錄</p>
+</div>
+
+<div class="bg-purple-50 p-4 sm:p-5 rounded-lg mb-6 sm:mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
+    <span class="text-gray-800 font-medium text-sm sm:text-base">用戶: {{ uid }}</span>
+    <a href="{{ url_for('logout') }}" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm sm:text-base transition-colors">登出</a>
+</div>
+
+<div id="message" class="hidden mb-5"></div>
+
+<div class="bg-purple-50 p-4 sm:p-5 rounded-lg mb-5 sm:mb-6">
+    <h3 class="mb-3 sm:mb-4 text-base sm:text-lg font-semibold text-gray-800">Telegram 設定</h3>
+    <p class="mb-3 text-xs sm:text-sm text-gray-600">設定您的 Telegram Chat ID 以接收會議記錄</p>
+    <div class="flex flex-col sm:flex-row gap-2 sm:gap-3">
+        <input type="text" id="telegramChatId" value="{{ telegram_chat_id }}" placeholder="輸入您的 Telegram Chat ID" 
+               class="flex-1 px-3 sm:px-4 py-2.5 sm:py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-purple-500 text-sm sm:text-base">
+        <button onclick="saveTelegramId()" 
+                class="px-4 sm:px-6 py-2.5 sm:py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium text-sm sm:text-base transition-colors whitespace-nowrap">
+            保存
+        </button>
+    </div>
+    <div id="telegramMessage" class="mt-3 hidden rounded-lg px-3 py-2 text-sm"></div>
+</div>
+
+<div class="border-3 border-dashed border-purple-500 rounded-xl p-8 sm:p-10 md:p-12 text-center cursor-pointer transition-all duration-300 bg-purple-50 hover:bg-purple-100 hover:border-purple-600" id="uploadArea">
+    <div class="text-4xl sm:text-5xl md:text-6xl mb-4">📹</div>
+    <div class="text-gray-700 text-sm sm:text-base">
+        <strong>點擊或拖放影片到此處</strong><br>
+        <span class="text-xs sm:text-sm">支援 MP4, AVI, MOV, MKV, MP3, WAV 等格式</span>
+    </div>
+</div>
+
+<input type="file" id="fileInput" accept=".mp4,.avi,.mov,.mkv,.wmv,.flv,.webm,.m4v,.mp3,.wav,.m4a,.aac,.flac,.ogg,.wma,.opus,.m4b" class="hidden">
+<div class="hidden text-center mt-5 text-purple-600" id="loading">
+    <div class="spinner w-10 h-10 border-4 border-gray-200 border-t-purple-600 rounded-full mx-auto mb-2"></div>
+    <p class="text-sm">上傳中...</p>
+</div>
+
+<script>
+const uploadArea = document.getElementById('uploadArea');
+const fileInput = document.getElementById('fileInput');
+const messageDiv = document.getElementById('message');
+const loadingDiv = document.getElementById('loading');
+
+uploadArea.addEventListener('click', () => fileInput.click());
+
+uploadArea.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadArea.classList.add('bg-purple-200', 'border-purple-600');
+});
+
+uploadArea.addEventListener('dragleave', () => {
+    uploadArea.classList.remove('bg-purple-200', 'border-purple-600');
+});
+
+uploadArea.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadArea.classList.remove('bg-purple-200', 'border-purple-600');
+    
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        handleFile(files[0]);
+    }
+});
+
+fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length > 0) {
+        handleFile(e.target.files[0]);
+    }
+});
+
+function showMessage(text, isError) {
+    messageDiv.textContent = text;
+    messageDiv.className = isError 
+        ? 'bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg block' 
+        : 'bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg block';
+    messageDiv.classList.remove('hidden');
+}
+
+function handleFile(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    showMessage('正在上傳...', false);
+    loadingDiv.classList.remove('hidden');
+    
+    fetch('/api/upload', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        loadingDiv.classList.add('hidden');
+        if (data.success) {
+            showMessage('✓ ' + data.message, false);
+        } else {
+            showMessage('✗ 上傳失敗: ' + data.error, true);
+        }
+    })
+    .catch(error => {
+        loadingDiv.classList.add('hidden');
+        showMessage('✗ 上傳失敗: ' + error.message, true);
+    });
+    
+    // Reset file input
+    fileInput.value = '';
+}
+
+function saveTelegramId() {
+    const chatId = document.getElementById('telegramChatId').value;
+    const messageDiv = document.getElementById('telegramMessage');
+    
+    if (!chatId) {
+        messageDiv.textContent = '請輸入 Chat ID';
+        messageDiv.className = 'bg-red-50 border border-red-200 text-red-700 block';
+        messageDiv.classList.remove('hidden');
+        return;
+    }
+    
+    fetch('/api/telegram', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ chat_id: chatId })
+    })
+    .then(response => response.json())
+    .then(data => {
+        messageDiv.className = data.success 
+            ? 'bg-green-50 border border-green-200 text-green-700 block' 
+            : 'bg-red-50 border border-red-200 text-red-700 block';
+        messageDiv.textContent = data.success ? '✓ ' + data.message : '✗ ' + data.error;
+        messageDiv.classList.remove('hidden');
+    })
+    .catch(error => {
+        messageDiv.className = 'bg-red-50 border border-red-200 text-red-700 block';
+        messageDiv.textContent = '✗ 設定失敗: ' + error.message;
+        messageDiv.classList.remove('hidden');
+    });
+}
+</script>
+{% endblock %}
+

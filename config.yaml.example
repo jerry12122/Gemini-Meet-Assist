@@ -1,0 +1,9 @@
+# Gemini API 設定
+# 建議以環境變數 GEMINI_API_KEY 設定，或在此填入。
+gemini_api_key: ""
+
+# 預設使用的模型
+model: "gemini-2.5-pro"
+
+# Telegram Bot Token
+telegram_bot_token: ""

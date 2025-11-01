@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}註冊 - 會議記錄系統{% endblock %}
+
+{% block content %}
+<div class="text-center mb-6 sm:mb-8">
+    <h1 class="text-2xl sm:text-3xl md:text-4xl text-gray-800 mb-2 sm:mb-3">註冊</h1>
+    <p class="text-gray-600 text-sm sm:text-base">建立新帳號</p>
+</div>
+
+{% if error %}
+<div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-5 text-sm">
+    {{ error }}
+</div>
+{% endif %}
+
+<form method="POST" class="space-y-4 sm:space-y-6">
+    <div>
+        <label for="uid" class="block mb-2 text-gray-700 font-medium text-sm sm:text-base">用戶ID (UID)</label>
+        <input type="text" id="uid" name="uid" required autofocus 
+               class="w-full px-4 py-3 sm:py-3.5 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-purple-500 text-base">
+    </div>
+
+    <div>
+        <label for="password" class="block mb-2 text-gray-700 font-medium text-sm sm:text-base">密碼</label>
+        <input type="password" id="password" name="password" required 
+               class="w-full px-4 py-3 sm:py-3.5 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-purple-500 text-base">
+    </div>
+
+    <div>
+        <label for="confirm_password" class="block mb-2 text-gray-700 font-medium text-sm sm:text-base">確認密碼</label>
+        <input type="password" id="confirm_password" name="confirm_password" required 
+               class="w-full px-4 py-3 sm:py-3.5 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-purple-500 text-base">
+    </div>
+
+    <button type="submit" 
+            class="w-full py-3.5 sm:py-4 bg-gradient-to-r from-purple-500 to-purple-700 text-white rounded-lg font-semibold text-base hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200">
+        註冊
+    </button>
+</form>
+
+<div class="text-center mt-6">
+    <a href="{{ url_for('login') }}" 
+       class="text-purple-600 hover:text-purple-700 text-sm sm:text-base hover:underline transition-colors">
+        已有帳號？立即登入
+    </a>
+</div>
+{% endblock %}
+
