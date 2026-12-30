@@ -1,3 +1,3 @@
 @echo off
-cd C:\Users\user\Documents\Repo\meeting-bot
+cd /d "%~dp0"
 python service.py

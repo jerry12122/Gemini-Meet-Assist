@@ -7,7 +7,7 @@
 1. **用戶註冊與登入系統**
    - 需要輸入 UID 進行註冊
    - 登入後 token 永久有效
-   - 密碼使用 SHA256 加密存儲
+   - 密碼使用加鹽的 scrypt 雜湊存儲
    - 使用 SQLite 資料庫存儲用戶數據
 
 2. **影片上傳與處理**
@@ -143,17 +143,19 @@ python service.py
 | 欄位 | 類型 | 說明 |
 |------|------|------|
 | uid | TEXT PRIMARY KEY | 用戶ID |
-| password_hash | TEXT | 密碼雜湊值 (SHA256) |
+| password_hash | TEXT | 密碼雜湊值 (scrypt；舊的 SHA256 會在登入時自動更新) |
 | token | TEXT UNIQUE | 永久有效令牌 |
 | telegram_chat_id | TEXT | Telegram Chat ID |
 | created_at | TIMESTAMP | 創建時間 |
 
 ## 安全性考量
 
-1. **密碼加密**：所有密碼使用 SHA256 單向雜湊函數存儲
-2. **Session 管理**：使用 Flask session 管理用戶登入狀態
+1. **密碼加密**：密碼使用加鹽的 scrypt 雜湊存儲，舊版的 SHA256 會在下次登入時自動更新
+2. **Session 管理**：使用 Flask session 管理用戶登入狀態，簽章金鑰存放在 `secret_key.txt`
 3. **Token 永久有效**：用戶登入後 token 永久有效，無需重新登入
 4. **文件驗證**：只接受特定格式的影片和音訊文件
+5. **Telegram 身分**：驗證 `initData` 的簽章，不採信頁面自行填寫的 chat_id
+6. **IP 白名單**：預設不採信 `X-Forwarded-For`，使用反向代理時需設定 `trusted_proxy_count`
 
 ## 注意事項
 

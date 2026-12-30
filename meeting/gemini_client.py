@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -8,6 +9,7 @@ from typing import Optional, Tuple
 from openai import OpenAI
 from functools import wraps
 
+from .audio import split_for_transcription
 from .config import AppConfig
 
 
@@ -108,26 +110,22 @@ class GeminiClient:
         """
         Returns (raw_transcript, diarized_transcript). If diarize=False, both entries are the same.
         """
-        ap = Path(audio_path)
-        b64, fmt = self._read_audio_b64_and_format(ap)
-
         prompt = "Transcribe this audio"
         if language_hint:
             prompt += f" in {language_hint}"
 
-        messages = [
-            {
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": prompt},
-                    {"type": "input_audio", "input_audio": {"data": b64, "format": fmt}},
-                ],
-            }
-        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            parts = split_for_transcription(audio_path, tmp)
+            texts = []
+            for i, part in enumerate(parts, 1):
+                print(f"Transcribing part {i}/{len(parts)}")
+                texts.append(self._transcribe_part(part, prompt))
+        raw_text = "\n".join(t for t in texts if t)
 
-        resp = self._call_api_with_retry(messages)
-        raw_text = (getattr(resp.choices[0].message, "content", "") or "").strip()
-        
+        # Without this check the model would invent minutes for an empty transcript
+        if not raw_text:
+            raise RuntimeError("Transcription returned no text")
+
         if not diarize:
             return raw_text, raw_text
 
@@ -138,9 +136,29 @@ class GeminiClient:
             f"Transcript:\n{raw_text}"
         )
         dia_messages = [{"role": "user", "content": dia_prompt}]
-        dia_resp = self._call_api_with_retry(dia_messages)
-        diarized_text = (getattr(dia_resp.choices[0].message, "content", "") or raw_text).strip()
+        choice = self._call_api_with_retry(dia_messages).choices[0]
+        if choice.finish_reason == "length":
+            print("⚠️  逐字稿過長，無法標示說話人，改用未標示的版本")
+            return raw_text, raw_text
+        diarized_text = (choice.message.content or raw_text).strip()
         return raw_text, diarized_text
+
+    def _transcribe_part(self, audio_path: Path, prompt: str) -> str:
+        b64, fmt = self._read_audio_b64_and_format(audio_path)
+        messages = [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "input_audio", "input_audio": {"data": b64, "format": fmt}},
+                ],
+            }
+        ]
+
+        choice = self._call_api_with_retry(messages).choices[0]
+        if choice.finish_reason == "length":
+            print("⚠️  此段逐字稿超過模型輸出上限，內容可能不完整")
+        return (choice.message.content or "").strip()
 
     def summarize_to_minutes(self, transcript: str, rule_text: str) -> str:
         prompt = (

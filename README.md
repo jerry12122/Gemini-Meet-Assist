@@ -4,6 +4,7 @@
 
 ## 核心功能
 
+- **長會議支援**： 音檔會自動切成 20 分鐘一段轉錄，再合併成一份逐字稿。
 - **影片轉音檔**： 將影片文件 (如 MP4) 轉換為 MP3 音檔，使用 `ffmpeg` 進行高效處理。
 - **音檔轉錄與聲紋辨識**： 透過 Gemini API 將 MP3 音檔轉錄為逐字稿，並區分不同發言者。
 - **會議記錄生成**： 根據 `rule.md` 中定義的規則，利用 Gemini API 將逐字稿整理成結構化的會議記錄。
@@ -12,7 +13,7 @@
 
 ## 需求
 
-- Python 3.9+
+- Python 3.10+
 - `ffmpeg`
 - **設定 Gemini API Key**: Google AI Studio 生成
 - **設定 Telegram Bot Token**: Bot Father 生成
@@ -33,7 +34,9 @@
    - 複製 `config.yaml.example` 為 `config.yaml`。
    - 編輯 `config.yaml`，填寫你的 Gemini API Key 及 Telegram Bot Token。
 4. **配置 IP 白名單**：
-   - 編輯 `ip_whitelist.json`，添加允許訪問 Telegram Web App 頁面的 IP 地址。
+   - 複製 `ip_whitelist.json.example` 為 `ip_whitelist.json`，添加允許註冊與使用 Telegram 頁面的 IP 地址。
+   - **沒有這個檔案或清單為空時，不限制任何 IP。**
+   - 服務前方有反向代理 (如 nginx) 時，必須在 `config.yaml` 設定 `trusted_proxy_count`，否則白名單會拒絕所有人。設定後可以打開 `/api/ip-info` 確認顯示的是自己的 IP。
 5. **配置會議記錄規則**：
    - 編輯 `rule.md`，定義會議記錄的整理規則。
 
@@ -55,7 +58,7 @@
 
 #### 3.2 Telegram Web App
 
-1. **訪問 `/telegram` 頁面**： 在 Telegram 應用中打開本系統的 `/telegram` 頁面。此頁面無需登入，系統會透過 IP 白名單或 Chat ID 進行驗證。
+1. **訪問 `/telegram` 頁面**： 在 Telegram 應用中打開本系統的 `/telegram` 頁面。此頁面無需登入，系統會先驗證 Telegram 的簽章確認身分，再檢查 IP 白名單或 Chat ID 是否已註冊。
 2. **綁定 Chat ID**： 頁面會顯示你的 Telegram 用戶名、Chat ID 和源 IP。
 3. **上傳檔案**： 透過 Telegram Web App 頁面上傳影片，系統將自動處理並將結果發送至你的 Telegram。
 
@@ -80,3 +83,23 @@ output/
 - 若未安裝 `ffmpeg` 或未設定 API Key，系統將提示錯誤。
 - 實際轉錄與摘要需可用的網路與 Gemini 服務。
 - 確保 `rule.md` 檔案存在於專案根目錄，以便會議記錄生成模組使用。
+
+## 安全性
+
+- `config.yaml`、`users.db`、`secret_key.txt` 與 `ip_whitelist.json` 含有敏感資訊，請勿公開。`secret_key.txt` 會在首次啟動時自動產生，刪除後所有人需要重新登入。
+- 對外開放時請放在反向代理後方並使用 HTTPS，同時在代理限制上傳大小與登入頻率，本服務沒有內建這些限制。
+- 會議內容會傳送到 Gemini API 與 Telegram，請先確認符合您的保密要求。
+
+## 開發
+
+```bash
+pip install -r requirements.txt pytest ruff
+ruff check .
+pytest
+```
+
+測試使用假的 Gemini 與 Telegram，不需要 API Key，但需要 `ffmpeg`。
+
+## 授權
+
+[MIT](LICENSE)
