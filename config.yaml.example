@@ -3,7 +3,11 @@
 gemini_api_key: ""
 
 # 預設使用的模型
-model: "gemini-2.5-pro"
+model: "gemini-3.8-flash"
 
 # Telegram Bot Token
 telegram_bot_token: ""
+
+# 服務前方的反向代理層數（例如只有一層 nginx 就填 1）。
+# 填錯會讓 IP 白名單失效；沒有使用反向代理時請維持 0。
+trusted_proxy_count: 0

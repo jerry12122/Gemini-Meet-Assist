@@ -62,3 +62,4 @@ desktop.ini
 
 *.db
 ip_whitelist.json
+secret_key.txt

@@ -126,9 +126,6 @@
             console.error('Failed to get Telegram data:', e);
         }
 
-        console.log('Chat ID:', chatId);
-        console.log('User Info:', userInfo);
-
         // Display user info
         function displayUserInfo() {
             if (userInfo) {
@@ -150,12 +147,7 @@
 
                 const response = await fetch('/api/telegram/verify', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        chat_id: chatId?.toString()
-                    })
+                    headers: { 'X-Telegram-Init-Data': tg.initData }
                 });
 
                 const data = await response.json();
@@ -217,11 +209,10 @@
             // Create form data
             const formData = new FormData();
             formData.append('file', file);
-            formData.append('chat_id', chatId?.toString() || '');
-            formData.append('uid', username?.toString() || '');
             try {
                 const response = await fetch('/api/telegram/upload', {
                     method: 'POST',
+                    headers: { 'X-Telegram-Init-Data': tg.initData },
                     body: formData
                 });
 

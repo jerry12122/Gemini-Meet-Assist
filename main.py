@@ -6,17 +6,15 @@
 - 輸出到以影片名命名的資料夾
 """
 
-import os
 import sys
 import time
 from pathlib import Path
-from typing import Optional, List
+from typing import List
 import shutil
 
 # 添加 meeting 模組到路徑
 sys.path.insert(0, str(Path(__file__).parent))
 
-from meeting.pipeline import process
 from meeting.config import load_config
 from meeting.gemini_client import GeminiClient
 
@@ -47,7 +45,6 @@ def create_output_folder(video_path: Path) -> Path:
     
     # 如果資料夾已存在，添加數字後綴
     counter = 1
-    original_folder = output_folder
     while output_folder.exists():
         output_folder = base_output_dir / f"{video_name}_{counter}"
         counter += 1

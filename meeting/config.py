@@ -11,11 +11,16 @@ except Exception:  # pragma: no cover
     yaml = None  # Lazy dependency; error later if used
 
 
+DEFAULT_MODEL = "gemini-3.8-flash"
+
+
 @dataclass
 class AppConfig:
     gemini_api_key: Optional[str] = None
-    model: str = "gemini-2.5-pro"
+    model: str = DEFAULT_MODEL
     telegram_bot_token: Optional[str] = None
+    # 服務前方可信任的反向代理層數；0 表示直接對外，不採信 X-Forwarded-For
+    trusted_proxy_count: int = 0
 
 
 def load_config(base_dir: Path | str) -> AppConfig:
@@ -25,6 +30,7 @@ def load_config(base_dir: Path | str) -> AppConfig:
     file_key: Optional[str] = None
     model: Optional[str] = None
     telegram_token: Optional[str] = None
+    trusted_proxy_count = 0
 
     if cfg_path.exists():
         if yaml is None:
@@ -36,6 +42,7 @@ def load_config(base_dir: Path | str) -> AppConfig:
             file_key = data.get("gemini_api_key")
             model = data.get("model")
             telegram_token = data.get("telegram_bot_token")
+            trusted_proxy_count = int(data.get("trusted_proxy_count") or 0)
 
     # Environment override
     env_key = os.getenv("GEMINI_API_KEY")
@@ -44,4 +51,9 @@ def load_config(base_dir: Path | str) -> AppConfig:
     env_telegram_token = os.getenv("TELEGRAM_BOT_TOKEN")
     telegram_bot_token = (env_telegram_token or telegram_token or "").strip() or None
 
-    return AppConfig(gemini_api_key=api_key, model=model or "gemini-2.5-pro", telegram_bot_token=telegram_bot_token)
+    return AppConfig(
+        gemini_api_key=api_key,
+        model=model or DEFAULT_MODEL,
+        telegram_bot_token=telegram_bot_token,
+        trusted_proxy_count=trusted_proxy_count,
+    )
